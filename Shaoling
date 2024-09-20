@@ -1,0 +1,134 @@
+-- Required UI Library
+local Library = loadstring(game:HttpGet(('https://raw.githubusercontent.com/shlexware/Orion/main/source')))()
+
+local Window = Library:MakeWindow({Name = "Blox Fruits Hub", HidePremium = false, SaveConfig = true, ConfigFolder = "OrionTest"})
+
+-- Variables
+local autoFarm = false
+local autoQuest = false
+
+-- Function to find highest quest for your level
+function getHighestQuest()
+    local playerLevel = game.Players.LocalPlayer.Data.Level.Value
+    local questNPC = nil
+    local quest = nil
+    
+    -- Example quest table: adjust for your game
+    local quests = {
+        {levelReq = 1, npcName = "Bandit Quest Giver", questName = "Bandits"},
+        {levelReq = 50, npcName = "Desert Officer Quest Giver", questName = "Desert Officers"},
+        {levelReq = 100, npcName = "Snow Bandit Quest Giver", questName = "Snow Bandits"},
+        {levelReq = 200, npcName = "Marine Lieutenant Quest Giver", questName = "Marine Lieutenants"}
+        -- Add more quests here
+    }
+
+    -- Find the highest quest the player can do
+    for i, q in ipairs(quests) do
+        if playerLevel >= q.levelReq then
+            questNPC = q.npcName
+            quest = q.questName
+        end
+    end
+    return questNPC, quest
+end
+
+-- Function to take quest automatically
+function takeQuest()
+    local questNPCName, questName = getHighestQuest()
+
+    if questNPCName then
+        -- Find the quest NPC
+        for i, npc in pairs(game.Workspace.NPCs:GetChildren()) do
+            if npc.Name == questNPCName then
+                -- Move to NPC
+                game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = npc.HumanoidRootPart.CFrame
+                wait(1)
+
+                -- Simulate interaction (this may vary based on game structure)
+                fireproximityprompt(npc:FindFirstChild("ProximityPrompt"))
+
+                -- Accept quest (example)
+                game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("StartQuest", questName)
+                print("Quest accepted: " .. questName)
+                break
+            end
+        end
+    else
+        print("No quests available for your level.")
+    end
+end
+
+-- Function to find nearest enemy to farm
+function findNearestEnemy()
+    local nearestEnemy = nil
+    local shortestDistance = math.huge
+
+    for i, v in pairs(game.Workspace.Enemies:GetChildren()) do
+        if v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+            local distance = (v.HumanoidRootPart.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position).magnitude
+            if distance < shortestDistance then
+                shortestDistance = distance
+                nearestEnemy = v
+            end
+        end
+    end
+    return nearestEnemy
+end
+
+-- Function to farm enemies
+function farmEnemies()
+    while autoFarm do
+        local enemy = findNearestEnemy()
+        if enemy then
+            -- Move to enemy and attack
+            game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = enemy.HumanoidRootPart.CFrame + Vector3.new(0, 5, 0)
+            wait(0.5)
+            -- Simulate attacking the enemy (adjust this for your weapon)
+            game.Players.LocalPlayer.Character:FindFirstChildOfClass("Tool"):Activate()
+        end
+        wait(1)
+    end
+end
+
+-- Main Auto-Quest and Auto-Farm function
+function autoFarmAndQuest()
+    while autoQuest do
+        -- Automatically take the highest quest available for your level
+        takeQuest()
+        -- Start farming enemies based on the current quest
+        farmEnemies()
+
+        -- After farming, check if quest is complete (adjust this based on your game's mechanics)
+        if game.Players.LocalPlayer.PlayerGui.QuestBoard.Frame.Visible == false then
+            -- Quest complete, take the next one
+            print("Quest complete. Taking the next quest.")
+        end
+        wait(2) -- Adjust this time delay based on your quest and farm speed
+    end
+end
+
+-- UI Controls
+Window:MakeTab({
+    Name = "Main",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+Window:MakeButton({
+    Name = "Start Auto-Farm and Quest",
+    Callback = function()
+        autoQuest = true
+        autoFarm = true
+        autoFarmAndQuest()
+    end
+})
+
+Window:MakeButton({
+    Name = "Stop Auto-Farm and Quest",
+    Callback = function()
+        autoQuest = false
+        autoFarm = false
+    end
+})
+
+Library:Init()
